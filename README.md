@@ -28,10 +28,23 @@ The purpose of this project is to **select and optimize the most efficient model
 | DSP | Digital notch filters + wind-noise suppression |
 | Inference | Duty-cycled ML: energy detector triggers model only when needed |
 | Model | Lightweight audio classifier for drone detection |
+| Firmware (vest MCU) | **C/C++ (ESP-IDF / Arduino-class)** for I²S, DSP, buffers, and on-device inference |
+| High-assurance logic | **Ada / SPARK Ada** for alert policy, fail-safes, and mission state (gateway or certified MCU)—not a full rewrite of the ESP32 HAL |
+| Training pipeline | **Python** (this repository) |
 | **Output** | Alerts to helmet comms with detection & direction |
 | **Total weight** | ~90 g |
 | **Total cost** | €25–60 |
 | **Runtime** | ~8 hours continuous (extendable) |
+
+### Languages & deployment split
+
+Military programs often standardize on **Ada** for safety-critical software. For this vest add-on the practical split is:
+
+- **ESP32-S3 acoustic core** → **C/C++** (vendor SDK support; Ada is not a mature path on this MCU).
+- **Alert / policy / fail-safe logic** → **Ada or SPARK Ada** on a Linux companion (e.g. Raspberry Pi gateway) or a later **supported Cortex-M** if certification requires it.
+- **Model training & EDA** → **Python** in this repo; export a tiny model for the C++ firmware (and optionally call it from Ada policy code).
+
+See `documentation/FUTURE_IMPROVEMENTS.md` for the Ada roadmap details.
 
 ### Benefits
 

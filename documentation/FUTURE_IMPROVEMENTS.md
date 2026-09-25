@@ -8,6 +8,7 @@ Priorities below are guided by `README.md`, `documentation/USAGE_GUIDE.md`, and 
 - **Traditional ML (RF / XGBoost / SVM)** currently beats CNNs on ~90 samples; CNNs need more data.
 - **Feature cost matters**: MFCC/DSP often costs more MCU time than inference.
 - **Harmonics** (RPM, blade count, motor resonance) matter; MFCC alone suppresses much of that structure.
+- **Ada / SPARK** belongs in high-assurance mission logic; **C/C++** remains the vest ESP32 firmware language.
 
 ---
 
@@ -127,8 +128,15 @@ Suggested firmware milestones:
 4. Output to helmet link (UART/BLE); direction from mic array.
 5. Power profiling toward **~8 h** continuous; extend with deeper sleep, lower sample rate when idle, or secondary coin-cell RTC wake.
 
+**Language choice (C/C++ vs Ada):**
+- Implement the **vest acoustic core in C/C++ (ESP-IDF)** — I²S, DSP, duty-cycling, and tiny-model inference. The ESP32-S3 toolchain and community are C/C++; forcing Ada on this MCU is not a realistic military path.
+- Introduce **Ada / SPARK Ada** for **high-assurance layers**: alert policy, hysteresis / fail-safe modes, integrity of logged decisions, and helmet-comms message construction. Prefer SPARK where formal assurance is required.
+- Run Ada first on a **Linux companion** (Raspberry Pi gateway) that receives scores/direction from the ESP32 over UART/BLE; later migrate Ada policy to a **GNAT-supported Cortex-M** if a certified MCU replaces or sits beside the ESP32.
+- Keep **Python** for training in this repo; export TFLite Micro / C inference artifacts for the firmware. Do **not** rewrite the ML pipeline in Ada.
+- Optional repo layout later: `firmware/esp32/` (C++), `ada_policy/` or `gateway/ada/` (Ada/SPARK), shared alert schema (JSON/binary).
+
 **Companion / lab platforms (not vest mass budget):**
-- **Raspberry Pi 4/5 or Zero 2 W**: full Python pipeline, live debug, larger CNNs, MQTT gateway, UI.
+- **Raspberry Pi 4/5 or Zero 2 W**: full Python pipeline, live debug, larger CNNs, MQTT gateway, UI — and a natural host for the first **Ada policy** service.
 - **NVIDIA Jetson / Coral** (optional): only if future multi-class / multi-sensor fusion needs GPU/TPU—overkill for binary RF on the vest.
 
 ---
@@ -154,7 +162,8 @@ Suggested firmware milestones:
 ### Future modular “kit”
 | Module | Role |
 |--------|------|
-| Acoustic core (ESP32-S3 + 4 mics) | Detect + direction + alert |
+| Acoustic core (ESP32-S3 + 4 mics, C/C++) | Detect + direction + raw scores |
+| Ada / SPARK policy module (Pi or certified MCU) | Alert rules, fail-safes, helmet message integrity |
 | Pi HAT / USB bridge | Training data capture, firmware update, field diagnostics |
 | Helmet comms adapter | Protocol glue to existing soldier radios |
 | Spare mic / foam packs | Maintainability in the field |
@@ -166,9 +175,10 @@ Suggested firmware milestones:
 1. **More labeled field-like audio** (especially DRONE + hard negatives) + better metrics (DRONE recall).
 2. **Binary production model** + MCU-friendly export + duty-cycled energy gate.
 3. **Feature pipeline** aligned to harmonics (Log-Mel for CNN; enriched spectral/harmonic features for ML) and **16 kHz** match to hardware.
-4. **4-mic direction** + alert schema; firmware on ESP32-S3.
-5. **Docs/tests/config** cleanup so the repo matches what actually ships.
-6. Scale data → revive deeper CNNs / transfer learning; optional Pi companion for demos and collection.
+4. **4-mic direction** + alert schema; **C/C++** firmware on ESP32-S3.
+5. **Ada / SPARK policy** on a Pi gateway (then optional certified MCU)—do not block vest bring-up on Ada-on-ESP32.
+6. **Docs/tests/config** cleanup so the repo matches what actually ships.
+7. Scale data → revive deeper CNNs / transfer learning; optional Pi companion for demos and collection.
 
 ---
 
